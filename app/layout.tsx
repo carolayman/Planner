@@ -11,5 +11,5 @@ export const viewport: Viewport = { themeColor: '#FFE4EC', width: 'device-width'
 const themeScript = `try{if(localStorage.getItem('wsht-theme')==='dark'){document.documentElement.dataset.theme='dark';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content='#2E1E2B'}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" suppressHydrationWarning><body><script dangerouslySetInnerHTML={{ __html: themeScript }} />{children}<ServiceWorkerRegister /></body></html>;
+  return <html lang="en" suppressHydrationWarning>{/* Extensions such as ColorZilla add attributes to <body> before React loads. This covers this element only, not its children. */}<body suppressHydrationWarning><script dangerouslySetInnerHTML={{ __html: themeScript }} />{children}<ServiceWorkerRegister /></body></html>;
 }

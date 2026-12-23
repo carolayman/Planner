@@ -5,6 +5,7 @@ import type { Planner } from '@/hooks/usePlanner';
 import { lookFor } from '@/lib/theme';
 import { Art, Bar, percent } from './ui';
 import TaskItem from './TaskItem';
+import { filterTasks } from '@/lib/filter';
 
 type Props = { category: Category; planner: Planner; onBack: () => void; onEdit: (t: Task) => void; onDelete: (t: Task) => void };
 
@@ -16,12 +17,7 @@ export default function CategoryView({ category, planner, onBack, onEdit, onDele
   const look = lookFor(category);
   const own = planner.tasks.filter(t => t.categoryId === category.id);
   const roots = own.filter(t => t.parentId === null);
-  const q = query.trim().toLowerCase();
-  const matches = (t: Task) => (!onlyImportant || t.priority === 'important') && (!q || t.title.toLowerCase().includes(q) || t.notes.toLowerCase().includes(q));
-  const filtering = onlyImportant || q !== '';
-  const visible = roots.filter(t => t.status === tab && (matches(t) || planner.descendants(t.id).some(matches)));
-  // While filtering, open the parents that hide a match.
-  const forceOpen = new Set(filtering ? own.filter(t => planner.descendants(t.id).some(matches)).map(t => t.id) : []);
+  const { visible, forceOpen, filtering } = filterTasks(own, planner.descendants, { tab, onlyImportant, query });
   const count = (s: TaskStatus) => roots.filter(t => t.status === s).length;
 
   async function add(e: React.FormEvent) {

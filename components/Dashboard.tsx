@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Heart, House, LayoutGrid, Moon, Settings as Cog, Star, Sun } from 'lucide-react';
+import { Heart, House, LayoutGrid, ListChecks, Moon, Settings as Cog, Star, Sun } from 'lucide-react';
 import { usePlanner } from '@/hooks/usePlanner';
 import { HIDDEN_SLUGS } from '@/lib/theme';
 import type { Task } from '@/lib/types';
@@ -8,13 +8,15 @@ import Home from './Home';
 import CategoryView from './CategoryView';
 import { Categories, Important } from './Lists';
 import Settings from './Settings';
+import AllTasks from './AllTasks';
 import { DeleteSheet, EditSheet } from './Sheets';
 import { Art } from './ui';
 
-type View = 'home' | 'categories' | 'important' | 'settings';
+type View = 'home' | 'categories' | 'tasks' | 'important' | 'settings';
 const nav = [
   { id: 'home', label: 'Home', Icon: House },
   { id: 'categories', label: 'Categories', Icon: LayoutGrid },
+  { id: 'tasks', label: 'Tasks', Icon: ListChecks },
   { id: 'important', label: 'Important', Icon: Star },
   { id: 'settings', label: 'Settings', Icon: Cog },
 ] as const;
@@ -67,6 +69,7 @@ export default function Dashboard() {
       {open ? <CategoryView key={open.id} category={open} planner={planner} onBack={() => setOpenId(null)} onEdit={setEditing} onDelete={setDeleting} />
         : view === 'home' ? <Home {...shared} showImportant={() => go('important')} />
         : view === 'categories' ? <Categories {...shared} />
+        : view === 'tasks' ? <AllTasks {...shared} onEdit={setEditing} onDelete={setDeleting} />
         : view === 'important' ? <Important {...shared} />
         : <Settings planner={planner} theme={theme} setTheme={setTheme} />}
     </main>
