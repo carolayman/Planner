@@ -1,3 +1,4 @@
+const LOCAL = ['localhost', '127.0.0.1'].includes(self.location.hostname);
 const CACHE_NAME = 'we-still-have-time-v2';
 const ART = ['hero','girl','star','bow','heart','flower','plant','spiritual','service','scouts','youth','choir','lc','study','mobile','selfcare','family','fun'].map(n => `/art/${n}.webp`);
 const EXTRA = ['/manifest.json', '/icons/icon-192.png', '/icons/apple-touch-icon.png', ...ART];
@@ -20,7 +21,7 @@ async function precache() {
   await cache.addAll([...assets, ...EXTRA]);
 }
 
-self.addEventListener('install', event => event.waitUntil(precache().then(() => self.skipWaiting())));
+self.addEventListener('install', event => event.waitUntil(precache().catch(error => { if (!LOCAL) throw error; }).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
@@ -34,8 +35,11 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match('/')));
     return;
   }
-  event.respondWith(caches.match(request, { ignoreVary: true }).then(cached => cached || fetch(request).then(response => {
+  const download = () => fetch(request).then(response => {
     if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(request, copy)); }
     return response;
-  })));
+  });
+  const saved = () => caches.match(request, { ignoreVary: true });
+  // On your own computer files keep the same names while you edit them, so ask the server first.
+  event.respondWith(LOCAL ? download().catch(saved) : saved().then(cached => cached || download()));
 });
