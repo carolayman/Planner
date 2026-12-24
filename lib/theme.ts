@@ -1,10 +1,8 @@
 import type { Category } from './types';
 
-/** Categories kept in storage but not shown anywhere. Their tasks are never deleted. */
-export const HIDDEN_SLUGS = new Set(['untasked']);
-
 type Look = { art: string; tint: string; ink: string };
 const looks: Record<string, Look> = {
+  untasked: { art: 'flower', tint: '#EFE3F6', ink: '#80609F' },
   'spiritual-life': { art: 'spiritual', tint: '#E6DAFF', ink: '#7B5CC4' },
   service: { art: 'service', tint: '#FFD6E2', ink: '#C24C72' },
   scouts: { art: 'scouts', tint: '#FFDCC6', ink: '#B9623A' },

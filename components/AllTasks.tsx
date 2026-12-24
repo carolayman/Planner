@@ -17,7 +17,7 @@ export default function AllTasks({ planner, categories, tasks, openCategory, onE
   const groups = categories
     .map(category => ({ category, ...filterTasks(tasks.filter(t => t.categoryId === category.id), planner.descendants, { tab, onlyImportant, query }) }))
     .filter(g => g.visible.length > 0);
-  const count = (s: TaskStatus) => tasks.filter(t => t.parentId === null && t.status === s).length;
+  const count = (s: TaskStatus) => tasks.filter(t => t.status === s).length;
   const toggleGroup = (id: string) => setClosed(old => { const next = new Set(old); if (!next.delete(id)) next.add(id); return next; });
 
   return <div>
@@ -31,7 +31,7 @@ export default function AllTasks({ planner, categories, tasks, openCategory, onE
       <button type="button" className="filter-star" aria-pressed={onlyImportant} onClick={() => setOnlyImportant(!onlyImportant)}><Star size={16} fill={onlyImportant ? 'currentColor' : 'none'} />Important</button>
     </div>
 
-    {groups.length ? <div className="groups">{groups.map(({ category, visible, forceOpen, filtering }) => {
+    {groups.length ? <div className="groups">{groups.map(({ category, visible, forceOpen, filtering, count: total }) => {
       const look = lookFor(category);
       // A search or filter always shows its matches, even in a folded group.
       const open = filtering || !closed.has(category.id);
@@ -40,7 +40,7 @@ export default function AllTasks({ planner, categories, tasks, openCategory, onE
           <Art name={look.art} />
           <button type="button" className="group-name" onClick={() => openCategory(category.id)}>
             <strong><bdi>{category.name}</bdi> <ChevronRight size={15} style={{ display: 'inline' }} /></strong>
-            <small>{visible.length} {visible.length === 1 ? 'task' : 'tasks'}</small>
+            <small>{total} {total === 1 ? 'task' : 'tasks'}</small>
           </button>
           <button type="button" className="round ghost" aria-expanded={open} disabled={filtering} aria-label={`${open ? 'Fold' : 'Show'} ${category.name}`} onClick={() => toggleGroup(category.id)}><ChevronDown size={20} className={open ? 'flip' : ''} /></button>
         </header>

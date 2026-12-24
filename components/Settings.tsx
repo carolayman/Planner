@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Moon, RefreshCw, Sun } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import Backup from './Backup';
 import type { Planner } from '@/hooks/usePlanner';
 import { Art } from './ui';
 
@@ -44,6 +45,8 @@ export default function Settings({ planner, theme, setTheme }: Props) {
         <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={18} />Cozy night</button>
       </div>
     </section>
+
+    <Backup planner={planner} />
 
     <section className="card account">
       <header><h2>Account</h2><Art name="girl" className="account-girl" size={600} /></header>
