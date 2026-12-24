@@ -16,9 +16,8 @@ export default function CategoryView({ category, planner, onBack, onEdit, onDele
   const [title, setTitle] = useState('');
   const look = lookFor(category);
   const own = planner.tasks.filter(t => t.categoryId === category.id);
-  const roots = own.filter(t => t.parentId === null);
   const { visible, forceOpen, filtering } = filterTasks(own, planner.descendants, { tab, onlyImportant, query });
-  const count = (s: TaskStatus) => roots.filter(t => t.status === s).length;
+  const count = (s: TaskStatus) => own.filter(t => t.status === s).length;
 
   async function add(e: React.FormEvent) {
     e.preventDefault();

@@ -1,20 +1,21 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Heart, House, LayoutGrid, ListChecks, Moon, Settings as Cog, Star, Sun } from 'lucide-react';
+import { CalendarDays, Heart, House, LayoutGrid, ListChecks, Moon, Settings as Cog, Star, Sun } from 'lucide-react';
 import { usePlanner } from '@/hooks/usePlanner';
-import { HIDDEN_SLUGS } from '@/lib/theme';
 import type { Task } from '@/lib/types';
 import Home from './Home';
 import CategoryView from './CategoryView';
 import { Categories, Important } from './Lists';
 import Settings from './Settings';
 import AllTasks from './AllTasks';
+import PlannerPage from './PlannerPage';
 import { DeleteSheet, EditSheet } from './Sheets';
 import { Art } from './ui';
 
-type View = 'home' | 'categories' | 'tasks' | 'important' | 'settings';
+type View = 'home' | 'planner' | 'categories' | 'tasks' | 'important' | 'settings';
 const nav = [
   { id: 'home', label: 'Home', Icon: House },
+  { id: 'planner', label: 'Planner', Icon: CalendarDays },
   { id: 'categories', label: 'Categories', Icon: LayoutGrid },
   { id: 'tasks', label: 'Tasks', Icon: ListChecks },
   { id: 'important', label: 'Important', Icon: Star },
@@ -41,7 +42,7 @@ export default function Dashboard() {
 
   if (!planner.ready) return <main className="loading"><Art name="star" size={360} /><p role="status">{planner.loadError || 'Opening your planner…'}</p></main>;
 
-  const categories = planner.categories.filter(c => !HIDDEN_SLUGS.has(c.slug));
+  const { categories } = planner;
   const ids = new Set(categories.map(c => c.id));
   const tasks = planner.tasks.filter(t => ids.has(t.categoryId));
   const open = categories.find(c => c.id === openId);
@@ -67,7 +68,8 @@ export default function Dashboard() {
       </header>
 
       {open ? <CategoryView key={open.id} category={open} planner={planner} onBack={() => setOpenId(null)} onEdit={setEditing} onDelete={setDeleting} />
-        : view === 'home' ? <Home {...shared} showImportant={() => go('important')} />
+        : view === 'home' ? <Home {...shared} showImportant={() => go('important')} showPlanner={() => go('planner')} />
+        : view === 'planner' ? <PlannerPage {...shared} />
         : view === 'categories' ? <Categories {...shared} />
         : view === 'tasks' ? <AllTasks {...shared} onEdit={setEditing} onDelete={setDeleting} />
         : view === 'important' ? <Important {...shared} />
@@ -75,7 +77,7 @@ export default function Dashboard() {
     </main>
 
     <nav className="tabbar" aria-label="Main">
-      {nav.map(({ id, label, Icon }) => <button type="button" key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}><Icon size={22} /><span>{label}</span></button>)}
+      {nav.filter(n => n.id !== 'settings').map(({ id, label, Icon }) => <button type="button" key={id} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}><Icon size={22} /><span>{label}</span></button>)}
     </nav>
 
     {editing && <EditSheet task={editing} planner={planner} onClose={closeEdit} />}

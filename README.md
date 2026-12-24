@@ -26,7 +26,8 @@ Accounts and deployment are covered in `SETUP_GUIDE.md`.
 
 ## Good to know
 
-- The `untasked` category is hidden from the interface. Its tasks stay in storage and in sync.
+- Planner: day, week (Saturday to Friday) and month, repeating tasks, Top 3, habits, mood and notes.
+- Repeats, Top 3, habits, mood and notes are stored on the device only. They are not synced; Settings → Backup includes them.
 - Signing in for the first time on a device, when the account already has data, replaces that device's list with the account's.
 - A task deleted on one device can come back if another device still holds a copy and syncs it.
 - Categories can't be created, renamed or deleted in the interface.

@@ -5,6 +5,7 @@ import { seedCategories } from '@/data/categories';
 import { db } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import { syncAccount } from '@/lib/cloud-sync';
+import { PREFIX, emptyExtras, flip, readExtras, type Every, type Extras } from '@/lib/extras';
 import type { Category, Task } from '@/lib/types';
 
 const uid = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : String(Date.now() + Math.random());
@@ -32,6 +33,7 @@ async function seedIfEmpty() {
 export function usePlanner() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
+  const [extras, setExtras] = useState<Extras>(emptyExtras);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [user, setUser] = useState<User | null>(null);
@@ -40,6 +42,7 @@ export function usePlanner() {
   const refresh = useCallback(async () => {
     setCategories(await db.categories.orderBy('sortOrder').toArray());
     setTasks(await db.tasks.orderBy('sortOrder').toArray());
+    setExtras(readExtras(await db.meta.toArray()));
   }, []);
 
   const sync = useCallback(async (userId: string) => {
@@ -70,17 +73,44 @@ export function usePlanner() {
     return () => window.removeEventListener('online', run);
   }, [userId, ready, sync]);
 
-  async function addTask(categoryId: string, title: string, parentId: string | null = null) {
+  async function addTask(categoryId: string, title: string, parentId: string | null = null, deadline: string | null = null) {
     if (!title.trim()) return;
+    const id = uid();
     const created = now();
     const siblings = tasks.filter(t => t.categoryId === categoryId && t.parentId === parentId).length;
-    await db.tasks.add({ id: uid(), categoryId, parentId, title: title.trim(), notes: '', status: 'pending', priority: 'normal', deadline: null, sortOrder: siblings, createdAt: created, updatedAt: created, syncStatus: 'local' });
+    await db.tasks.add({ id, categoryId, parentId, title: title.trim(), notes: '', status: 'pending', priority: 'normal', deadline, sortOrder: siblings, createdAt: created, updatedAt: created, syncStatus: 'local' });
     await changed();
+    return id;
   }
   async function update(id: string, patch: Partial<Task>) {
     await db.tasks.update(id, { ...patch, updatedAt: now(), syncStatus: 'pending' });
     await changed();
   }
+  /** Give several tasks a day (or none) in one go, syncing once. */
+  async function plan(ids: string[], deadline: string | null) {
+    await db.transaction('rw', db.tasks, async () => {
+      for (const id of ids) await db.tasks.update(id, { deadline, updatedAt: now(), syncStatus: 'pending' });
+    });
+    await changed();
+  }
+  /** Read the stored value, change it, save it. Extras are local, so nothing is synced. */
+  async function saveExtra<K extends keyof Extras>(name: K, change: (value: Extras[K]) => Extras[K]) {
+    await db.transaction('rw', db.meta, async () => {
+      const row = await db.meta.get(PREFIX + name);
+      const current = readExtras(row ? [row] : [])[name];
+      await db.meta.put({ key: PREFIX + name, value: JSON.stringify(change(current)) });
+    });
+    setExtras(readExtras(await db.meta.toArray()));
+  }
+  /** `every: null` stops a task repeating. A repeating task has no single deadline. */
+  async function setRepeat(id: string, every: Every | null, from: string) {
+    await saveExtra('routines', all => {
+      const next = { ...all };
+      if (every) next[id] = { every, from, done: all[id]?.done ?? [] }; else delete next[id];
+      return next;
+    });
+  }
+  const tickRoutine = (id: string, day: string) => saveExtra('routines', all => all[id] ? { ...all, [id]: { ...all[id], done: flip(all[id].done, day) } } : all);
   const toggle = (t: Task) => update(t.id, { status: t.status === 'done' ? 'pending' : 'done' });
   const toggleImportant = (t: Task) => update(t.id, { priority: t.priority === 'important' ? 'normal' : 'important' });
 
@@ -100,6 +130,6 @@ export function usePlanner() {
     await supabase.auth.signOut(); setUser(null); setSyncMessage('Not connected');
   }
 
-  return { categories, tasks, ready, loadError, user, syncMessage, addTask, update, toggle, toggleImportant, removeTask, descendants, signOut, syncNow: () => userId ? sync(userId) : Promise.resolve() };
+  return { categories, tasks, ready, loadError, user, syncMessage, extras, saveExtra, setRepeat, tickRoutine, reload: refresh, addTask, plan, update, toggle, toggleImportant, removeTask, descendants, signOut, syncNow: () => userId ? sync(userId) : Promise.resolve() };
 }
 export type Planner = ReturnType<typeof usePlanner>;
